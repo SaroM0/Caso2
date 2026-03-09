@@ -1,0 +1,205 @@
+\documentclass[11pt]{article}
+\usepackage[spanish]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{longtable}
+\usepackage{hyperref}
+\geometry{margin=2.2cm}
+
+\title{Caso 2: Memoria Virtual y Multiplicacion de Matrices}
+\author{Santiago Rodriguez Mora - 202110332 \and Integrante 2 (carne)}
+\date{9 de marzo de 2026}
+
+\begin{document}
+\maketitle
+
+\section{Objetivo}
+Estudiar el comportamiento de la multiplicacion de matrices bajo memoria virtual, generando referencias de direcciones virtuales, ejecutando 81 escenarios de simulacion y analizando el impacto de tamano de pagina, marcos y politica de reemplazo.
+
+\section{Actividad 1: Generacion de referencias}
+\subsection{Algoritmo}
+Se implemento el programa Java \texttt{src/ReferenciaGenerator.java}, que genera el archivo de referencias de la funcion de multiplicacion clasica:
+\begin{verbatim}
+for i in [0..NF1-1]
+  for j in [0..NC2-1]
+    suma = 0
+    for k in [0..NC1-1]
+      suma += M1[i][k] * M2[k][j]
+    M3[i][j] = suma
+\end{verbatim}
+
+Orden y supuestos usados:
+\begin{itemize}
+\item Row-major order.
+\item Orden en memoria: M1, luego M2, luego M3.
+\item Cada entero ocupa 4 bytes.
+\item Direccion virtual lineal: base de matriz + indice lineal $\times$ 4.
+\item Pagina virtual: $\lfloor dv / TP \rfloor$, desplazamiento: $dv \bmod TP$.
+\end{itemize}
+
+El total de referencias se calcula como:
+\[
+NR = NF1 \times NC2 \times (2\times NC1 + 1)
+\]
+
+El numero de paginas virtuales necesarias para almacenar las 3 matrices se calcula como:
+\[
+NP = \left\lceil \frac{bytes(M1)+bytes(M2)+bytes(M3)}{TP} \right\rceil
+\]
+
+\subsection{Estructuras de datos}
+\begin{itemize}
+\item Variables escalares \texttt{long} para bases y direcciones virtuales (evita overflow en casos grandes).
+\item Escritura secuencial con \texttt{BufferedWriter} para eficiencia en archivos de millones de referencias.
+\item Validaciones de entrada: dimensiones positivas, compatibilidad \texttt{NC1 == NF2}, tamano de pagina positivo.
+\end{itemize}
+
+\section{Actividad 2: Simulacion de 81 escenarios}
+\subsection{Metodologia}
+Se automatizo la ejecucion con \texttt{scripts/run\_experiments.py}:
+\begin{itemize}
+\item Genera 9 archivos de referencias (3 tamanos de matriz $\times$ 3 tamanos de pagina).
+\item Ejecuta el simulador oficial \texttt{Simulador/simulador.jar} (Java 21) para 81 escenarios.
+\item Parametros barridos:
+  \begin{itemize}
+  \item Matrices cuadradas: 8x8, 16x16, 128x128.
+  \item Tamano de pagina: 64, 256, 1024 bytes.
+  \item Marcos: 4, 8, 16.
+  \item Politicas: FIFO, FIFOModified, LRU.
+  \end{itemize}
+\item Se almacenaron: fallas, accesos exitosos, tasa de fallas y tiempo estimado.
+\item Salidas: \texttt{data/resultados/resultados\_81\_escenarios.xlsx}, \texttt{.csv} y 18 graficas.
+\end{itemize}
+
+\subsection{Resultados globales}
+\begin{itemize}
+\item Escenarios totales: 81.
+\item Minimo de fallas: 1 (matriz 8x8, TP=1024, 4 marcos, FIFO/FIFOModified/LRU).
+\item Maximo de fallas: 3,600,809 (matriz 128x128, TP=64, 8 marcos, LRU).
+\item En todos los escenarios, FIFO y FIFOModified dieron exactamente los mismos resultados.
+\item Tendencia con pagina: en 27/27 combinaciones (tam matriz, marcos, politica), al aumentar TP disminuyeron las fallas.
+\item Tendencia con marcos: en 23/27 combinaciones, al aumentar marcos disminuyeron fallas (no monotono en algunos casos LRU).
+\end{itemize}
+
+\section{Graficas de la Actividad 2 (tasa de fallas)}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.48\textwidth]{../data/resultados/graficas/fallas/fallas_8x8_tp64.png}
+\includegraphics[width=0.48\textwidth]{../data/resultados/graficas/fallas/fallas_8x8_tp256.png}
+\includegraphics[width=0.48\textwidth]{../data/resultados/graficas/fallas/fallas_8x8_tp1024.png}
+\caption{Matriz 8x8: tasa de fallas vs marcos para TP=64, 256, 1024.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.48\textwidth]{../data/resultados/graficas/fallas/fallas_16x16_tp64.png}
+\includegraphics[width=0.48\textwidth]{../data/resultados/graficas/fallas/fallas_16x16_tp256.png}
+\includegraphics[width=0.48\textwidth]{../data/resultados/graficas/fallas/fallas_16x16_tp1024.png}
+\caption{Matriz 16x16: tasa de fallas vs marcos para TP=64, 256, 1024.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.48\textwidth]{../data/resultados/graficas/fallas/fallas_128x128_tp64.png}
+\includegraphics[width=0.48\textwidth]{../data/resultados/graficas/fallas/fallas_128x128_tp256.png}
+\includegraphics[width=0.48\textwidth]{../data/resultados/graficas/fallas/fallas_128x128_tp1024.png}
+\caption{Matriz 128x128: tasa de fallas vs marcos para TP=64, 256, 1024.}
+\end{figure}
+
+\section{Actividad 3: Preguntas y analisis}
+\subsection{1) Politica esperada con menor numero de fallas}
+Teoricamente se espera que LRU tenga menos fallas porque usa informacion de uso reciente.
+
+\subsection{2) \textquestiondown Se cumple lo esperado?}
+No en general. En estos datos:
+\begin{itemize}
+\item FIFO fue la mejor en 24 de 27 combinaciones (matriz, TP, marcos).
+\item LRU solo fue mejor en 3 de 27 combinaciones (todas en 16x16 con TP=64).
+\item FIFOModified fue identica a FIFO en los 81 escenarios.
+\end{itemize}
+Esto sugiere que el patron de acceso de este algoritmo, combinado con la implementacion del simulador, favorece FIFO en la mayoria de casos grandes.
+
+\subsection{3) \textquestiondown Paginas mas grandes siempre mejoran? \textquestiondown Cual es la desventaja?}
+En estos experimentos, si: al pasar de TP=64 a 256 y a 1024, las fallas siempre bajaron (27/27 casos).
+
+Desventaja principal: mayor fragmentacion interna y transferencia de datos que tal vez no se reutilizan, lo que puede desperdiciar memoria y ancho de banda en escenarios reales.
+
+\subsection{4) \textquestiondown Mas marcos siempre mejoran? \textquestiondown Cual es la desventaja?}
+No siempre en estos resultados (23/27 casos monotonos). En algunos casos con LRU, aumentar marcos incluso aumento fallas.
+
+Desventaja: dedicar mas marcos a un proceso reduce marcos disponibles para otros procesos y puede afectar el rendimiento global del sistema.
+
+\subsection{5) \textquestiondown Que matriz presenta mayor localidad?}
+\begin{itemize}
+\item \textbf{M1} presenta la mayor localidad (espacial y temporal): para un $i$ fijo, se recorre la fila de forma contigua y esa misma fila se reutiliza para todos los $j$.
+\item \textbf{M3} tiene buena localidad espacial en escritura (se escribe por filas).
+\item \textbf{M2} presenta menor localidad espacial en row-major porque se accede por columnas ($M2[k][j]$), con saltos grandes entre accesos consecutivos.
+\end{itemize}
+
+\section{Analisis cuantitativo de desempeno}
+Se uso:
+\begin{itemize}
+\item Acceso RAM: 100 ns por referencia.
+\item Falla de pagina: 8 ms = 8,000,000 ns.
+\end{itemize}
+
+Tiempo estimado por escenario:
+\[
+T = NR\times 100\text{ ns} + (\#fallas)\times 8,000,000\text{ ns}
+\]
+
+\subsection{Graficas tiempo vs marcos}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.48\textwidth]{../data/resultados/graficas/tiempo/tiempo_8x8_tp64.png}
+\includegraphics[width=0.48\textwidth]{../data/resultados/graficas/tiempo/tiempo_8x8_tp256.png}
+\includegraphics[width=0.48\textwidth]{../data/resultados/graficas/tiempo/tiempo_8x8_tp1024.png}
+\caption{Matriz 8x8: tiempo estimado vs marcos.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.48\textwidth]{../data/resultados/graficas/tiempo/tiempo_16x16_tp64.png}
+\includegraphics[width=0.48\textwidth]{../data/resultados/graficas/tiempo/tiempo_16x16_tp256.png}
+\includegraphics[width=0.48\textwidth]{../data/resultados/graficas/tiempo/tiempo_16x16_tp1024.png}
+\caption{Matriz 16x16: tiempo estimado vs marcos.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.48\textwidth]{../data/resultados/graficas/tiempo/tiempo_128x128_tp64.png}
+\includegraphics[width=0.48\textwidth]{../data/resultados/graficas/tiempo/tiempo_128x128_tp256.png}
+\includegraphics[width=0.48\textwidth]{../data/resultados/graficas/tiempo/tiempo_128x128_tp1024.png}
+\caption{Matriz 128x128: tiempo estimado vs marcos.}
+\end{figure}
+
+\subsection{Componente dominante}
+El tiempo esta dominado por las fallas de pagina:
+\begin{itemize}
+\item Mejor escenario global (8x8, TP=1024, 1 falla): aprox. 98.66\% del tiempo viene de fallas.
+\item Peor escenario global (128x128, TP=64, 3,600,809 fallas): aprox. 99.9985\% del tiempo viene de fallas.
+\end{itemize}
+
+\subsection{\textquestiondown Pequenas diferencias en fallas causan grandes diferencias en tiempo?}
+Si. Cada falla adicional agrega 8 ms, mientras un acceso normal agrega solo 100 ns. Por eso incluso cambios moderados en numero de fallas producen diferencias muy grandes en tiempo total.
+
+Ejemplo (128x128, TP=1024, 16 marcos):
+\begin{itemize}
+\item FIFO/FIFOModified: 1,153,728 fallas, tiempo aprox. $9.23\times10^6$ ms.
+\item LRU: 2,445,837 fallas, tiempo aprox. $1.96\times10^7$ ms.
+\end{itemize}
+Diferencia de fallas de ~1.29 millones implica casi duplicar el tiempo total estimado.
+
+\section{Reproducibilidad}
+\begin{itemize}
+\item Generador Java: \texttt{src/ReferenciaGenerator.java}
+\item Automatizacion: \texttt{scripts/run\_experiments.py}
+\item Resultados: \texttt{data/resultados/resultados\_81\_escenarios.xlsx}
+\item Script de empaque: \texttt{scripts/package\_submission.sh}
+\end{itemize}
+
+\end{document}
