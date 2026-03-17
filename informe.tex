@@ -11,18 +11,18 @@
 \geometry{margin=2.2cm}
 
 \title{Caso 2: Memoria Virtual y Multiplicacion de Matrices}
-\author{Santiago Rodriguez Mora - 202110332 \and Integrante 2 (carne)}
-\date{9 de marzo de 2026}
+\author{Santiago Rodriguez Mora - 202110332 \and Ali Cifci -202210698}
+\date{17 de marzo de 2026}
 
 \begin{document}
 \maketitle
 
 \section{Objetivo}
-Estudiar el comportamiento de la multiplicacion de matrices bajo memoria virtual, generando referencias de direcciones virtuales, ejecutando 81 escenarios de simulacion y analizando el impacto de tamano de pagina, marcos y politica de reemplazo.
+En este trabajo analizamos el comportamiento de la multiplicacion de matrices bajo memoria virtual. Para lograrlo, implementamos un generador de referencias de direcciones virtuales, ejecutamos los 81 escenarios exigidos por el enunciado y estudiamos el impacto de tamano de pagina, numero de marcos y politica de reemplazo.
 
 \section{Actividad 1: Generacion de referencias}
 \subsection{Algoritmo}
-Se implemento el programa Java \texttt{src/ReferenciaGenerator.java}, que genera el archivo de referencias de la funcion de multiplicacion clasica:
+Implementamos el programa Java \texttt{src/ReferenciaGenerator.java} para generar el archivo de referencias virtuales que produce la multiplicacion clasica de matrices. El patron de acceso que seguimos es:
 \begin{verbatim}
 for i in [0..NF1-1]
   for j in [0..NC2-1]
@@ -31,6 +31,15 @@ for i in [0..NF1-1]
       suma += M1[i][k] * M2[k][j]
     M3[i][j] = suma
 \end{verbatim}
+
+\subsection{Parametros de entrada y formato de salida}
+El programa recibe como parametros: tamano de matriz 1, tamano de matriz 2, tamano de pagina y nombre del archivo de salida.
+
+En el archivo de salida usamos exactamente el formato solicitado:
+\begin{itemize}
+\item Encabezado: \texttt{TP}, \texttt{NF1}, \texttt{NC1}, \texttt{NF2}, \texttt{NC2}, \texttt{NR}, \texttt{NP}.
+\item Referencias con formato: \texttt{[Mx-fila-col], pagina\_virtual, desplazamiento}.
+\end{itemize}
 
 Orden y supuestos usados:
 \begin{itemize}
@@ -53,14 +62,14 @@ NP = \left\lceil \frac{bytes(M1)+bytes(M2)+bytes(M3)}{TP} \right\rceil
 
 \subsection{Estructuras de datos}
 \begin{itemize}
-\item Variables escalares \texttt{long} para bases y direcciones virtuales (evita overflow en casos grandes).
-\item Escritura secuencial con \texttt{BufferedWriter} para eficiencia en archivos de millones de referencias.
-\item Validaciones de entrada: dimensiones positivas, compatibilidad \texttt{NC1 == NF2}, tamano de pagina positivo.
+\item Usamos variables escalares \texttt{long} para bases y direcciones virtuales, evitando overflow en casos grandes.
+\item Usamos escritura secuencial con \texttt{BufferedWriter} para eficiencia en archivos de millones de referencias.
+\item Incluimos validaciones de entrada: dimensiones positivas, compatibilidad \texttt{NC1 == NF2} y tamano de pagina positivo.
 \end{itemize}
 
 \section{Actividad 2: Simulacion de 81 escenarios}
 \subsection{Metodologia}
-Se automatizo la ejecucion con \texttt{scripts/run\_experiments.py}:
+Automatizamos la ejecucion con \texttt{scripts/run\_experiments.py}:
 \begin{itemize}
 \item Genera 9 archivos de referencias (3 tamanos de matriz $\times$ 3 tamanos de pagina).
 \item Ejecuta el simulador oficial \texttt{Simulador/simulador.jar} (Java 21) para 81 escenarios.
@@ -71,8 +80,16 @@ Se automatizo la ejecucion con \texttt{scripts/run\_experiments.py}:
   \item Marcos: 4, 8, 16.
   \item Politicas: FIFO, FIFOModified, LRU.
   \end{itemize}
-\item Se almacenaron: fallas, accesos exitosos, tasa de fallas y tiempo estimado.
-\item Salidas: \texttt{data/resultados/resultados\_81\_escenarios.xlsx}, \texttt{.csv} y 18 graficas.
+\item Registramos por escenario: fallas de pagina, accesos exitosos, tasa de fallas y tiempo estimado.
+\item Salidas: \texttt{data/resultados/resultados\_81\_escenarios.xlsx}, \texttt{data/resultados/resultados\_81\_escenarios.csv} y 18 graficas (9 de fallas y 9 de tiempo).
+\end{itemize}
+
+\subsection{Completitud de datos}
+Verificamos que los datos exigidos por el enunciado estan completos:
+\begin{itemize}
+\item Total de filas en la tabla final: 81.
+\item Distribucion por tamano de matriz: 27 filas para 8x8, 27 filas para 16x16 y 27 filas para 128x128.
+\item Esto confirma que no faltan escenarios del caso \texttt{size=128}.
 \end{itemize}
 
 \subsection{Resultados globales}
@@ -88,34 +105,34 @@ Se automatizo la ejecucion con \texttt{scripts/run\_experiments.py}:
 \section{Graficas de la Actividad 2 (tasa de fallas)}
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.48\textwidth]{../data/resultados/graficas/fallas/fallas_8x8_tp64.png}
-\includegraphics[width=0.48\textwidth]{../data/resultados/graficas/fallas/fallas_8x8_tp256.png}
-\includegraphics[width=0.48\textwidth]{../data/resultados/graficas/fallas/fallas_8x8_tp1024.png}
+\includegraphics[width=0.48\textwidth]{data/resultados/graficas/fallas/fallas_8x8_tp64.png}
+\includegraphics[width=0.48\textwidth]{data/resultados/graficas/fallas/fallas_8x8_tp256.png}
+\includegraphics[width=0.48\textwidth]{data/resultados/graficas/fallas/fallas_8x8_tp1024.png}
 \caption{Matriz 8x8: tasa de fallas vs marcos para TP=64, 256, 1024.}
 \end{figure}
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.48\textwidth]{../data/resultados/graficas/fallas/fallas_16x16_tp64.png}
-\includegraphics[width=0.48\textwidth]{../data/resultados/graficas/fallas/fallas_16x16_tp256.png}
-\includegraphics[width=0.48\textwidth]{../data/resultados/graficas/fallas/fallas_16x16_tp1024.png}
+\includegraphics[width=0.48\textwidth]{data/resultados/graficas/fallas/fallas_16x16_tp64.png}
+\includegraphics[width=0.48\textwidth]{data/resultados/graficas/fallas/fallas_16x16_tp256.png}
+\includegraphics[width=0.48\textwidth]{data/resultados/graficas/fallas/fallas_16x16_tp1024.png}
 \caption{Matriz 16x16: tasa de fallas vs marcos para TP=64, 256, 1024.}
 \end{figure}
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.48\textwidth]{../data/resultados/graficas/fallas/fallas_128x128_tp64.png}
-\includegraphics[width=0.48\textwidth]{../data/resultados/graficas/fallas/fallas_128x128_tp256.png}
-\includegraphics[width=0.48\textwidth]{../data/resultados/graficas/fallas/fallas_128x128_tp1024.png}
+\includegraphics[width=0.48\textwidth]{data/resultados/graficas/fallas/fallas_128x128_tp64.png}
+\includegraphics[width=0.48\textwidth]{data/resultados/graficas/fallas/fallas_128x128_tp256.png}
+\includegraphics[width=0.48\textwidth]{data/resultados/graficas/fallas/fallas_128x128_tp1024.png}
 \caption{Matriz 128x128: tasa de fallas vs marcos para TP=64, 256, 1024.}
 \end{figure}
 
 \section{Actividad 3: Preguntas y analisis}
 \subsection{1) Politica esperada con menor numero de fallas}
-Teoricamente se espera que LRU tenga menos fallas porque usa informacion de uso reciente.
+Antes de correr los experimentos, esperabamos que LRU tuviera menos fallas porque aprovecha informacion de uso reciente.
 
 \subsection{2) \textquestiondown Se cumple lo esperado?}
-No en general. En estos datos:
+No en general. Con base en nuestras graficas y tablas:
 \begin{itemize}
 \item FIFO fue la mejor en 24 de 27 combinaciones (matriz, TP, marcos).
 \item LRU solo fue mejor en 3 de 27 combinaciones (todas en 16x16 con TP=64).
@@ -124,12 +141,12 @@ No en general. En estos datos:
 Esto sugiere que el patron de acceso de este algoritmo, combinado con la implementacion del simulador, favorece FIFO en la mayoria de casos grandes.
 
 \subsection{3) \textquestiondown Paginas mas grandes siempre mejoran? \textquestiondown Cual es la desventaja?}
-En estos experimentos, si: al pasar de TP=64 a 256 y a 1024, las fallas siempre bajaron (27/27 casos).
+En nuestros experimentos, si: al pasar de TP=64 a 256 y a 1024, las fallas siempre bajaron (27/27 casos).
 
 Desventaja principal: mayor fragmentacion interna y transferencia de datos que tal vez no se reutilizan, lo que puede desperdiciar memoria y ancho de banda en escenarios reales.
 
 \subsection{4) \textquestiondown Mas marcos siempre mejoran? \textquestiondown Cual es la desventaja?}
-No siempre en estos resultados (23/27 casos monotonos). En algunos casos con LRU, aumentar marcos incluso aumento fallas.
+No siempre en nuestros resultados (23/27 casos monotonos). En algunos casos con LRU, aumentar marcos incluso aumento fallas.
 
 Desventaja: dedicar mas marcos a un proceso reduce marcos disponibles para otros procesos y puede afectar el rendimiento global del sistema.
 
@@ -141,7 +158,7 @@ Desventaja: dedicar mas marcos a un proceso reduce marcos disponibles para otros
 \end{itemize}
 
 \section{Analisis cuantitativo de desempeno}
-Se uso:
+Usamos:
 \begin{itemize}
 \item Acceso RAM: 100 ns por referencia.
 \item Falla de pagina: 8 ms = 8,000,000 ns.
@@ -178,14 +195,14 @@ T = NR\times 100\text{ ns} + (\#fallas)\times 8,000,000\text{ ns}
 \end{figure}
 
 \subsection{Componente dominante}
-El tiempo esta dominado por las fallas de pagina:
+El tiempo esta dominado por las fallas de pagina en todos los escenarios:
 \begin{itemize}
 \item Mejor escenario global (8x8, TP=1024, 1 falla): aprox. 98.66\% del tiempo viene de fallas.
 \item Peor escenario global (128x128, TP=64, 3,600,809 fallas): aprox. 99.9985\% del tiempo viene de fallas.
 \end{itemize}
 
 \subsection{\textquestiondown Pequenas diferencias en fallas causan grandes diferencias en tiempo?}
-Si. Cada falla adicional agrega 8 ms, mientras un acceso normal agrega solo 100 ns. Por eso incluso cambios moderados en numero de fallas producen diferencias muy grandes en tiempo total.
+Si. Cada falla adicional agrega 8 ms, mientras un acceso normal agrega solo 100 ns. Por eso incluso cambios moderados en numero de fallas producen diferencias muy grandes en el tiempo total.
 
 Ejemplo (128x128, TP=1024, 16 marcos):
 \begin{itemize}
@@ -199,6 +216,7 @@ Diferencia de fallas de ~1.29 millones implica casi duplicar el tiempo total est
 \item Generador Java: \texttt{src/ReferenciaGenerator.java}
 \item Automatizacion: \texttt{scripts/run\_experiments.py}
 \item Resultados: \texttt{data/resultados/resultados\_81\_escenarios.xlsx}
+\item Informe: \texttt{informe.tex}
 \item Script de empaque: \texttt{scripts/package\_submission.sh}
 \end{itemize}
 
